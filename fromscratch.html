@@ -48,18 +48,22 @@
         <p>You should watch all three because each offers a different kind of fun. Psych is a witty mystery comedy with clever cases and a hilarious friendship at its center. Bluey is a warm, funny show that finds meaningful life lessons in everyday family moments. Avatar: The Last Airbender brings together humor, adventure, and heartfelt character growth in an imaginative world. Whether you want a mystery, a comforting family story, or an epic journey, these shows give you something to enjoy—and all three balance laughs with genuine heart.</p>
     </div>
 
-    <div class="content-panel">
-        <h2>Explore the Friends Episode Guide</h2>
+    <div class="content-panel tableau-panel">
+        <h2 id="tableau-heading">Explore the Friends Episode Guide</h2>
         <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
-        <tableau-viz
-            id="friends-episode-guide"
-            aria-label="Interactive Friends Episode Guide"
-            src="https://public.tableau.com/views/FriendsEpisodeGuide/FriendsEpisodeGuide"
-            width="100%"
-            height="800"
-            toolbar="bottom"
-            hide-tabs>
-        </tableau-viz>
+        <p class="tableau-scroll-hint">Scroll sideways to see the full dashboard.</p>
+        <div class="tableau-scroll" role="region" aria-labelledby="tableau-heading" tabindex="0">
+            <tableau-viz
+                id="friends-episode-guide"
+                aria-label="Interactive Friends Episode Guide"
+                src="https://public.tableau.com/views/FriendsEpisodeGuide/FriendsEpisodeGuide"
+                width="1550px"
+                height="1030px"
+                device="desktop"
+                toolbar="bottom"
+                hide-tabs>
+            </tableau-viz>
+        </div>
         <p class="tableau-source">
             <a href="https://public.tableau.com/app/profile/aurora.malinauskaite/viz/FriendsEpisodeGuide/FriendsEpisodeGuide">Open the Friends Episode Guide on Tableau Public</a>
         </p>

@@ -76,9 +76,28 @@ iframe {
     margin-top: 0;
 }
 
+.tableau-panel {
+    max-width: 1614px;
+}
+
+.tableau-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
 #friends-episode-guide {
     display: block;
-    width: 100%;
+    width: 1550px;
+}
+
+.tableau-scroll-hint {
+    text-align: center;
+}
+
+@media (min-width: 1694px) {
+    .tableau-scroll-hint {
+        display: none;
+    }
 }
 
 .tableau-source {
