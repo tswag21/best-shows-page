@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jurassic Hop</title>
+  <style>
+    :root { --ink:#233343; --muted:#657687; --cream:#fffaf0; --orange:#ef8d47; --teal:#57b8ad; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; color:var(--ink); background:#eef3f1; font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+    .shell { width:min(1100px, 100%); }
+    .topbar { display:flex; align-items:end; justify-content:space-between; gap:20px; margin:0 8px 14px; }
+    .eyebrow { margin:0 0 5px; color:var(--orange); font-size:12px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+    h1 { margin:0; font-size:clamp(27px, 4vw, 42px); letter-spacing:-.055em; line-height:1; }
+    .tagline { margin:8px 0 0; color:var(--muted); font-size:14px; }
+    .stats { display:flex; gap:10px; }
+    .stat { min-width:88px; padding:10px 14px; border:1px solid #dce5df; border-radius:14px; background:rgba(255,255,255,.75); text-align:center; box-shadow:0 7px 20px rgba(37,66,58,.05); }
+    .stat b { display:block; color:var(--orange); font-size:21px; line-height:1; }
+    .stat span { display:block; margin-top:5px; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .game-card { overflow:hidden; border:1px solid #dce5df; border-radius:25px; background:var(--cream); box-shadow:0 22px 60px rgba(37,66,58,.12); }
+    .stage { position:relative; aspect-ratio:16/9; min-height:400px; background:#b9e5db; }
+    canvas { display:block; width:100%; height:100%; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; padding:20px; background:rgba(27,48,54,.16); transition:opacity .2s; }
+    .overlay.hidden { opacity:0; pointer-events:none; }
+    .modal { width:min(370px, 100%); padding:28px; border:1px solid rgba(255,255,255,.7); border-radius:22px; background:rgba(255,250,240,.94); box-shadow:0 18px 40px rgba(21,49,53,.2); text-align:center; }
+    .modal h2 { margin:0 0 8px; font-size:28px; letter-spacing:-.04em; }
+    .modal p { margin:0 0 20px; color:var(--muted); font-size:14px; line-height:1.5; }
+    button { border:0; border-radius:12px; padding:12px 19px; color:#fff; background:var(--orange); font:inherit; font-weight:800; cursor:pointer; box-shadow:0 7px 0 #c96732; transition:transform .12s, box-shadow .12s; }
+    button:hover { filter:brightness(1.04); } button:active { transform:translateY(4px); box-shadow:0 3px 0 #c96732; }
+    .help { display:flex; justify-content:space-between; align-items:center; gap:15px; padding:14px 18px; color:var(--muted); font-size:12px; }
+    .keys { display:flex; gap:7px; align-items:center; color:var(--ink); font-weight:750; }
+    kbd { padding:4px 8px; border:1px solid #d4ded8; border-bottom-width:2px; border-radius:6px; background:#fff; font-size:11px; }
+    @media (max-width:650px) { body { padding:10px; } .topbar { align-items:start; flex-direction:column; } .stats { width:100%; } .stat { flex:1; } .stage { min-height:330px; } .help { align-items:start; flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">A tiny prehistoric adventure</p><h1>Jurassic Hop</h1><p class="tagline">Leap from ledge to ledge, collect eggs, and keep your tiny dino moving.</p></div>
+      <div class="stats"><div class="stat"><b id="score">0</b><span>Score</span></div><div class="stat"><b id="eggs">0 / 8</b><span>Eggs</span></div><div class="stat"><b id="lives">♥ ♥ ♥</b><span>Lives</span></div></div>
+    </header>
+    <section class="game-card">
+      <div class="stage"><canvas id="game" aria-label="Jurassic Hop game"></canvas><div class="overlay" id="overlay"><div class="modal"><h2 id="modalTitle">Ready to roam?</h2><p id="modalText">Use the arrow keys or A / D to move. Press Space to jump and land on the platforms.</p><button id="startBtn">Start adventure</button></div></div></div>
+      <div class="help"><div class="keys"><kbd>←</kbd><kbd>→</kbd> move <kbd>SPACE</kbd> jump</div><div>Press <strong>P</strong> to pause · <strong>R</strong> to restart</div></div>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+      const overlay = document.getElementById('overlay'), title = document.getElementById('modalTitle'), text = document.getElementById('modalText'), startBtn = document.getElementById('startBtn');
+      const scoreEl = document.getElementById('score'), eggsEl = document.getElementById('eggs'), livesEl = document.getElementById('lives');
+      let W = 960, H = 540, scale = 1, last = 0, state = 'ready', score = 0, eggs = 0, lives = 3, camera = 0;
+      const keys = {}, worldWidth = 4300;
+      const dino = { x:100, y:350, w:42, h:48, vx:0, vy:0, grounded:false, coyote:0, blink:0 };
+      const platforms = [
+        [0,470,680,70],[760,420,250,28],[1080,350,215,28],[1370,450,300,28],[1745,380,260,28],[2085,300,210,28],[2380,425,325,28],[2780,355,220,28],[3110,470,450,70],[3650,405,250,28],[3990,330,310,28]
+      ];
+      const eggSpots = [[390,430],[870,380],[1165,310],[1480,410],[1830,340],[2165,260],[2500,385],[3740,365]];
+      let eggsData = [];
+      const clouds = [[180,90,1],[630,150,.72],[1220,85,1.2],[1880,130,.8],[2550,80,1.1],[3400,130,.75],[3970,75,1.1]];
+      const resize = () => { const r=canvas.getBoundingClientRect(); scale=window.devicePixelRatio||1; canvas.width=r.width*scale; canvas.height=r.height*scale; W=r.width; H=r.height; ctx.setTransform(scale,0,0,scale,0,0); };
+      window.addEventListener('resize', resize); resize();
+      function reset() { score=0; eggs=0; lives=3; camera=0; dino.x=100; dino.y=350; dino.vx=0; dino.vy=0; eggsData=eggSpots.map(([x,y])=>({x,y,got:false,phase:Math.random()*6.28})); updateHud(); }
+      function updateHud(){ scoreEl.textContent=score; eggsEl.textContent=eggs+' / '+eggSpots.length; livesEl.textContent='♥ '.repeat(lives).trim() || '—'; }
+      function showOverlay(t, msg, button){ title.textContent=t; text.textContent=msg; startBtn.textContent=button; overlay.classList.remove('hidden'); }
+      function begin(){ reset(); state='playing'; overlay.classList.add('hidden'); last=performance.now(); requestAnimationFrame(loop); }
+      startBtn.addEventListener('click', begin);
+      window.addEventListener('keydown', e => { const k=e.key.toLowerCase(); if(['arrowleft','arrowright',' ','a','d','w'].includes(k)) e.preventDefault(); keys[k]=true; if(k==='p' && state==='playing'){ state='paused'; showOverlay('Paused', 'Take a breather, then jump back into the valley.', 'Resume'); } else if(k==='p' && state==='paused'){ begin(); } if(k==='r'){ begin(); } if((k===' '||k==='w'||k==='arrowup') && state==='playing' && dino.grounded) dino.vy=-680; });
+      window.addEventListener('keyup', e=>keys[e.key.toLowerCase()]=false);
+      function collide(){
+        dino.grounded=false;
+        for(const p of platforms){ const [x,y,w,h]=p; if(dino.x+dino.w>x && dino.x<x+w && dino.y+dino.h<=y+18 && dino.y+dino.h+dino.vy*.016>=y){ dino.y=y-dino.h; dino.vy=0; dino.grounded=true; dino.coyote=.1; } }
+      }
+      function update(dt){
+        const dir=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0); dino.vx += (dir*260-dino.vx)*Math.min(1,dt*10); dino.x += dino.vx*dt; dino.vy += 1700*dt; dino.y += dino.vy*dt; collide(); dino.coyote=Math.max(0,dino.coyote-dt);
+        if(dino.x<0)dino.x=0; if(dino.x>worldWidth-dino.w)dino.x=worldWidth-dino.w;
+        if(dino.y>650){ lives--; updateHud(); if(lives<=0){ state='over'; showOverlay('Fossilized!', 'Your dino ran out of chances. Collected eggs stay on the scorecard only after a fresh run.', 'Try again'); } else { dino.x=Math.max(80,dino.x-230); dino.y=180; dino.vy=0; } }
+        for(const e of eggsData) if(!e.got && Math.hypot(dino.x+dino.w/2-e.x,dino.y+dino.h/2-e.y)<32){e.got=true; eggs++; score+=100; updateHud();}
+        score=Math.max(score, Math.floor(dino.x/10)+eggs*100); scoreEl.textContent=score; camera += ((dino.x-220)-camera)*Math.min(1,dt*5); camera=Math.max(0,Math.min(worldWidth-W,camera));
+        if(eggs===eggSpots.length && state==='playing'){ state='won'; showOverlay('Valley champion!', 'You found every egg and mastered the platforms. Nice hopping!', 'Play again'); }
+      }
+      function roundRect(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}
+      function drawCloud(x,y,s){ctx.fillStyle='rgba(255,255,255,.62)';ctx.beginPath();ctx.arc(x,y,22*s,0,7);ctx.arc(x+26*s,y-10*s,29*s,0,7);ctx.arc(x+59*s,y,20*s,0,7);ctx.fill();}
+      function draw(){
+        ctx.clearRect(0,0,W,H); const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#b7e4dc');sky.addColorStop(1,'#eaf0cf');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+        clouds.forEach(c=>drawCloud(c[0]-camera*.12,c[1],c[2])); ctx.fillStyle='rgba(91,168,145,.18)'; for(let i=-1;i<10;i++){ctx.beginPath();ctx.arc(i*210-camera*.23,H+28,155,Math.PI,Math.PI*2);ctx.fill();}
+        ctx.save();ctx.translate(-camera,0); platforms.forEach(([x,y,w,h],i)=>{roundRect(x,y,w,h,10,i%3===0?'#5d9a71':'#76ad78');ctx.fillStyle='#b3d77e';ctx.fillRect(x+10,y,w-20,5);});
+        eggsData.forEach(e=>{if(!e.got){const bob=Math.sin(performance.now()/500+e.phase)*4;ctx.fillStyle='#f9c86d';ctx.beginPath();ctx.ellipse(e.x,e.y+bob,11,15,0,0,7);ctx.fill();ctx.strokeStyle='#e08c4c';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff2bd';ctx.fillRect(e.x-4,e.y-5+bob,3,5);}});
+        drawDino(); ctx.restore();
+      }
+      function drawDino(){ const x=dino.x,y=dino.y, leg=Math.sin(performance.now()/90)*3*(Math.abs(dino.vx)>5?1:0); ctx.save();ctx.translate(x,y);ctx.fillStyle='#2c7b72';ctx.beginPath();ctx.roundRect(7,17,29,29,9);ctx.fill();ctx.fillStyle='#3f9a86';ctx.beginPath();ctx.roundRect(17,4,27,27,10);ctx.fill();ctx.beginPath();ctx.moveTo(18,30);ctx.lineTo(0,24);ctx.lineTo(0,31);ctx.lineTo(17,38);ctx.fill();ctx.fillStyle='#f4d481';ctx.fillRect(35,14,18,10);ctx.fillStyle='#1e3d4a';ctx.beginPath();ctx.arc(37,11,3,0,7);ctx.fill();ctx.fillStyle='#266b66';ctx.fillRect(12,41,7,7+leg);ctx.fillRect(29,41,7,7-leg);ctx.restore(); }
+      function loop(now){ if(state!=='playing') return; const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop); }
+      reset(); draw();
+    })();
+  </script>
+</body>
+</html>
