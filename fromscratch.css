@@ -75,3 +75,16 @@ iframe {
 .content-panel h2 {
     margin-top: 0;
 }
+
+#friends-episode-guide {
+    display: block;
+    width: 100%;
+}
+
+.tableau-source {
+    margin: 16px 0 0;
+}
+
+.tableau-source a {
+    margin-bottom: 0;
+}

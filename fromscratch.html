@@ -50,12 +50,19 @@
 
     <div class="content-panel">
         <h2>Explore the Friends Episode Guide</h2>
-        <iframe
-          src="https://public.tableau.com/views/FriendsEpisodeGuide/FriendsEpisodeGuide?:showVizHome=no&:embed=true"
-          title="Friends Episode Guide — Tableau Public"
-          loading="lazy"
-          allowfullscreen>
-        </iframe>
+        <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
+        <tableau-viz
+            id="friends-episode-guide"
+            aria-label="Interactive Friends Episode Guide"
+            src="https://public.tableau.com/views/FriendsEpisodeGuide/FriendsEpisodeGuide"
+            width="100%"
+            height="800"
+            toolbar="bottom"
+            hide-tabs>
+        </tableau-viz>
+        <p class="tableau-source">
+            <a href="https://public.tableau.com/app/profile/aurora.malinauskaite/viz/FriendsEpisodeGuide/FriendsEpisodeGuide">Open the Friends Episode Guide on Tableau Public</a>
+        </p>
     </div>
 
     <a id="Banana" href="webapp.html">Play Jurassic Hop</a>
